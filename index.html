@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PPL Strength Planner</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; }
+body { 
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+  color: #1a1a1a; 
+  background: #fafafa;
+  overflow-y: auto;
+}
+.container { max-width: 1000px; margin: 0 auto; padding: 1.5rem 1rem; }
+.header { margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: flex-start; }
+.header-left h1 { font-size: 28px; font-weight: 600; margin-bottom: 0.3rem; }
+.header-left p { color: #666; font-size: 14px; }
+.sync-badge { 
+  display: inline-block; 
+  padding: 0.5rem 1rem; 
+  background: #dbeafe; 
+  color: #1e40af; 
+  border-radius: 6px; 
+  font-size: 12px; 
+  font-weight: 500;
+}
+.sync-badge.synced { background: #dcfce7; color: #166534; }
+.sync-badge.error { background: #fee2e2; color: #991b1b; }
+.tabs { display: flex; gap: 0; border-bottom: 1px solid #e0e0e0; margin-bottom: 2rem; }
+.tab-btn { 
+  padding: 1rem 1.5rem; 
+  background: transparent; 
+  border: none; 
+  color: #999; 
+  cursor: pointer; 
+  border-bottom: 2px solid transparent; 
+  font-size: 14px; 
+  font-weight: 500;
+  transition: all 0.2s;
+}
+.tab-btn.active { color: #000; border-bottom-color: #000; }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+.routine-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+.routine-card { 
+  background: white; 
+  border: 1px solid #e0e0e0; 
+  border-radius: 12px; 
+  padding: 1.5rem; 
+  cursor: pointer; 
+  transition: all 0.2s;
+}
+.routine-card:hover { border-color: #ccc; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+.routine-card.selected { border: 2px solid #2563eb; background: #eff6ff; }
+.routine-name { font-weight: 600; font-size: 16px; margin-bottom: 0.5rem; }
+.routine-meta { font-size: 13px; color: #666; }
+.exercise-item { background: white; border: 1px solid #e0e0e0; border-radius: 12px; padding: 1.5rem; margin-bottom: 1rem; }
+.exercise-num { 
+  display: inline-block;
+  background: #e0e7ff;
+  color: #3730a3;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 13px;
+  margin-right: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+.exercise-name { font-weight: 600; font-size: 15px; margin-bottom: 1rem; }
+.exercise-meta { font-size: 12px; color: #999; margin-bottom: 1rem; }
+.exercise-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 1rem; }
+.input-group label { display: block; font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.4rem; font-weight: 500; }
+.input-group input { width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #d0d0d0; border-radius: 6px; font-size: 14px; }
+.input-group input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+.detail-view { display: none; }
+.detail-view.active { display: block; }
+.detail-header { 
+  display: flex; 
+  justify-content: space-between; 
+  align-items: center; 
+  margin-bottom: 2rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #e0e0e0;
+}
+.detail-header h2 { font-size: 24px; font-weight: 600; }
+.back-btn { 
+  padding: 0.5rem 1rem; 
+  border: 1px solid #d0d0d0; 
+  background: white; 
+  border-radius: 8px; 
+  cursor: pointer; 
+  font-size: 14px;
+}
+.back-btn:hover { background: #f5f5f5; }
+.finisher-box { 
+  background: #fffbeb; 
+  border: 1px solid #fcd34d; 
+  border-radius: 12px; 
+  padding: 1.5rem; 
+  margin-bottom: 1rem;
+}
+.finisher-title { font-weight: 600; margin-bottom: 0.5rem; }
+.finisher-text { color: #666; font-size: 14px; }
+.delete-btn { 
+  padding: 0.75rem 1.5rem; 
+  color: #dc2626; 
+  border: 1px solid #fca5a5; 
+  background: #fef2f2; 
+  border-radius: 8px; 
+  cursor: pointer; 
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+.delete-btn:hover { background: #fee2e2; }
+.progress-section { padding: 1rem 0; }
+.progress-item { background: white; border: 1px solid #e0e0e0; border-radius: 12px; padding: 1.5rem; margin-bottom: 1rem; }
+.progress-routine { font-weight: 600; font-size: 15px; margin-bottom: 1rem; }
+.progress-exercises { font-size: 13px; color: #666; line-height: 1.8; }
+.empty-state { 
+  text-align: center; 
+  padding: 3rem 1rem; 
+  color: #999;
+}
+.empty-state p { margin: 0.5rem 0; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="header-left">
+      <h1>PPL Planner</h1>
+      <p>Progressive strength tracking</p>
+    </div>
+    <div id="syncBadge" class="sync-badge">Loading...</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="routines">Routines</button>
+    <button class="tab-btn" data-tab="progress">Progress</button>
+  </div>
+
+  <div id="routines" class="tab-content active">
+    <div id="routineList" class="routine-grid"></div>
+    
+    <div id="detailView" class="detail-view">
+      <div class="detail-header">
+        <h2 id="detailTitle"></h2>
+        <button class="back-btn" onclick="showList()">← Back</button>
+      </div>
+      <div id="exercisesContainer"></div>
+      <button class="delete-btn" onclick="deleteRoutine()">Delete routine</button>
+    </div>
+  </div>
+
+  <div id="progress" class="tab-content">
+    <div class="progress-section">
+      <h2 style="font-size: 18px; font-weight: 600; margin-bottom: 1rem;">Your progress</h2>
+      <div id="progressContainer"></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-database.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyBw7zPq8vZt_8g2xPGm0aQ_QvDZk9K_1nA",
+  authDomain: "ppl-planner-a8f5f.firebaseapp.com",
+  projectId: "ppl-planner-a8f5f",
+  databaseURL: "https://ppl-planner-a8f5f-default-rtdb.firebaseio.com",
+  storageBucket: "ppl-planner-a8f5f.appspot.com",
+  messagingSenderId: "1029854260265",
+  appId: "1:1029854260265:web:e6c2b2a8f3c5d9e2f1a2b3"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+let userId = localStorage.getItem('pplUserId');
+if (!userId) {
+  userId = 'user_' + Math.random().toString(36).substr(2, 9);
+  localStorage.setItem('pplUserId', userId);
+}
+
+const userRef = db.ref('users/' + userId);
+let routines = [];
+let currentRoutineId = null;
+
+const defaultRoutines = [
+  {
+    id: 1,
+    name: "LEG DAY",
+    focusArea: "Legs & Glutes",
+    exercises: [
+      { id: 101, name: "Smith Machine Squat", sets: 4, reps: "6-8", weight: "" },
+      { id: 102, name: "Leg Press", sets: 3, reps: "10", weight: "" },
+      { id: 103, name: "Romanian Dumbbell Deadlift", sets: 3, reps: "10", weight: "" },
+      { id: 104, name: "Leg Curl Machine", sets: 3, reps: "12", weight: "" },
+      { id: 105, name: "Leg Extension", sets: 3, reps: "12", weight: "" },
+      { id: 106, name: "Standing Calf Raises", sets: 4, reps: "15", weight: "" }
+    ]
+  },
+  {
+    id: 2,
+    name: "PULL DAY",
+    focusArea: "Back & Biceps",
+    exercises: [
+      { id: 201, name: "Lat Pulldown or Pullups", sets: 4, reps: "8-10", weight: "" },
+      { id: 202, name: "Seated Cable Row", sets: 3, reps: "10", weight: "" },
+      { id: 203, name: "Single Arm Dumbbell Row", sets: 3, reps: "10 each", weight: "" },
+      { id: 204, name: "Face Pulls", sets: 3, reps: "12", weight: "" },
+      { id: 205, name: "Dumbbell Hammer Curls", sets: 3, reps: "10", weight: "" },
+      { id: 206, name: "EZ Bar or Cable Curl", sets: 3, reps: "12", weight: "" }
+    ],
+    finisher: "Farmer carry with dumbbells"
+  },
+  {
+    id: 3,
+    name: "PUSH DAY",
+    focusArea: "Chest, Shoulders & Triceps",
+    exercises: [
+      { id: 301, name: "Smith Machine Bench Press", sets: 4, reps: "6-8", weight: "" },
+      { id: 302, name: "Incline Dumbbell Press", sets: 3, reps: "8-10", weight: "" },
+      { id: 303, name: "Cable Chest Fly", sets: 3, reps: "12", weight: "" },
+      { id: 304, name: "Dumbbell Shoulder Press", sets: 3, reps: "8-10", weight: "" },
+      { id: 305, name: "Lateral Raises", sets: 3, reps: "12-15", weight: "" },
+      { id: 306, name: "Cable Tricep Pushdowns", sets: 3, reps: "12", weight: "" },
+      { id: 307, name: "Overhead Dumbbell Tricep Extension", sets: 3, reps: "10", weight: "" }
+    ],
+    finisher: "10 pushups"
+  }
+];
+
+const tabButtons = document.querySelectorAll('.tab-btn');
+const tabContents = document.querySelectorAll('.tab-content');
+
+tabButtons.forEach(btn => {
+  btn.addEventListener('click', () => {
+    const tabName = btn.dataset.tab;
+    tabButtons.forEach(b => b.classList.remove('active'));
+    tabContents.forEach(tc => tc.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(tabName).classList.add('active');
+    if (tabName === 'progress') renderProgress();
+  });
+});
+
+function setSyncStatus(message, type = 'synced') {
+  const badge = document.getElementById('syncBadge');
+  badge.textContent = message;
+  badge.className = 'sync-badge ' + type;
+}
+
+function loadRoutines() {
+  setSyncStatus('Syncing...', 'syncing');
+  userRef.once('value').then(snapshot => {
+    const data = snapshot.val();
+    if (data && data.routines) {
+      routines = data.routines;
+    } else {
+      routines = defaultRoutines;
+      userRef.set({ routines: defaultRoutines });
+    }
+    setSyncStatus('Synced', 'synced');
+    renderList();
+  }).catch(err => {
+    setSyncStatus('Sync failed', 'error');
+  });
+}
+
+function renderList() {
+  const container = document.getElementById('routineList');
+  container.innerHTML = routines.map(r => `
+    <div class="routine-card" onclick="showDetail(${r.id})">
+      <div class="routine-name">${r.name}</div>
+      <div class="routine-meta">${r.focusArea}</div>
+      <div class="routine-meta" style="margin-top: 0.75rem;">📍 ${r.exercises.length} exercises${r.finisher ? ' + finisher' : ''}</div>
+    </div>
+  `).join('');
+}
+
+function showDetail(id) {
+  const routine = routines.find(r => r.id === id);
+  if (!routine) return;
+  
+  currentRoutineId = id;
+  document.getElementById('routineList').style.display = 'none';
+  document.getElementById('detailView').classList.add('active');
+  document.getElementById('detailTitle').textContent = routine.name;
+  
+  const container = document.getElementById('exercisesContainer');
+  let html = '';
+  
+  routine.exercises.forEach((ex, idx) => {
+    html += `
+      <div class="exercise-item">
+        <div style="display: flex; align-items: flex-start;">
+          <span class="exercise-num">${idx + 1}</span>
+          <div style="flex: 1;">
+            <div class="exercise-name">${ex.name}</div>
+            <div class="exercise-meta">${ex.sets} × ${ex.reps} reps</div>
+            <div class="exercise-inputs">
+              <div class="input-group">
+                <label>Weight</label>
+                <input type="text" value="${ex.weight || ''}" placeholder="lbs/kg" onchange="updateExercise(${id}, ${ex.id}, 'weight', this.value)">
+              </div>
+              <div class="input-group">
+                <label>Sets</label>
+                <input type="number" value="${ex.sets}" min="1" onchange="updateExercise(${id}, ${ex.id}, 'sets', this.value)">
+              </div>
+              <div class="input-group">
+                <label>Reps</label>
+                <input type="text" value="${ex.reps}" onchange="updateExercise(${id}, ${ex.id}, 'reps', this.value)">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  });
+  
+  if (routine.finisher) {
+    html += `
+      <div class="finisher-box">
+        <div class="finisher-title">✓ Finisher</div>
+        <div class="finisher-text">${routine.finisher}</div>
+      </div>
+    `;
+  }
+  
+  container.innerHTML = html;
+}
+
+function showList() {
+  document.getElementById('routineList').style.display = 'grid';
+  document.getElementById('detailView').classList.remove('active');
+  currentRoutineId = null;
+}
+
+function updateExercise(routineId, exerciseId, field, value) {
+  const routine = routines.find(r => r.id === routineId);
+  const exercise = routine.exercises.find(e => e.id === exerciseId);
+  if (exercise) {
+    if (field === 'sets') exercise[field] = parseInt(value) || 0;
+    else exercise[field] = value;
+    userRef.set({ routines });
+    setSyncStatus('Saving...', 'syncing');
+    setTimeout(() => setSyncStatus('Synced', 'synced'), 500);
+  }
+}
+
+function deleteRoutine() {
+  if (!confirm('Delete this routine?')) return;
+  routines = routines.filter(r => r.id !== currentRoutineId);
+  userRef.set({ routines });
+  showList();
+  renderList();
+}
+
+function renderProgress() {
+  const container = document.getElementById('progressContainer');
+  
+  if (!routines || routines.length === 0) {
+    container.innerHTML = '<div class="empty-state"><p>No routines yet</p></div>';
+    return;
+  }
+  
+  let html = '';
+  routines.forEach(routine => {
+    const heavyLifts = routine.exercises.filter(e => parseInt(e.sets) <= 4 && (e.reps.includes('6') || e.reps.includes('8')));
+    if (heavyLifts.length === 0) return;
+    
+    html += `
+      <div class="progress-item">
+        <div class="progress-routine">${routine.name}</div>
+        <div class="progress-exercises">
+          ${heavyLifts.map(ex => `
+            <div style="margin-bottom: 0.75rem;">
+              <strong>${ex.name}</strong><br>
+              ${ex.weight ? `${ex.weight} lbs/kg` : 'No weight logged'} • ${ex.sets}×${ex.reps}
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  });
+  
+  if (!html) {
+    container.innerHTML = '<div class="empty-state"><p>Log weights in your exercises to see progress</p></div>';
+  } else {
+    container.innerHTML = html;
+  }
+}
+
+loadRoutines();
+</script>
+</body>
+</html>
